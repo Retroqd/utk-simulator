@@ -23,9 +23,26 @@ Then go to http://localhost:8000. The page needs to come from a web server; open
 | `campus.json` | Buildings, roads, terrain, trees, props, bus routes, all in local metres |
 | `ground.jpg`, `roofs.jpg` | Aerial photo, used for the "Aerial photo" ground setting |
 | `splat.jpg` | Ground-type map (grass, dirt, pavement, asphalt) for the detailed ground |
+| `config.js` | Multiplayer server address |
+| `server/` | Multiplayer relay (Cloudflare Worker + Durable Object) |
 | `scripts/` | The Python pipeline that built `campus.json` from the raw data |
 
 Controls: WASD or arrow keys to move, Shift to run, B for bike, V for first person, M for the map, P for photo mode. On phones, use the on-screen joystick.
+
+## Multiplayer
+
+Players see each other walking and biking around campus, with name tags and an online count. The game connects to a small relay server that runs free on Cloudflare Workers (`server/`).
+
+To run your own server:
+
+```
+cd server
+npm install
+npx wrangler login
+npx wrangler deploy
+```
+
+Wrangler prints a URL like `https://utk-multiplayer.NAME.workers.dev`. Put it in `config.js` as `wss://utk-multiplayer.NAME.workers.dev/ws`. With `config.js` left empty, the game is single-player.
 
 ## Data sources and credits
 
@@ -34,10 +51,11 @@ Controls: WASD or arrow keys to move, Shift to run, B for bike, V for first pers
 - **Aerial photo**: USDA NAIP imagery, public domain.
 - **Bus routes and stops**: Knoxville Area Transit GTFS feed, under the CDLA-Permissive-1.0 licence.
 - **Shop names**: OpenStreetMap.
+- **Street details** (curb pavers, signal and pole colours on Cumberland Avenue) checked by eye against [Mapillary](https://www.mapillary.com) street photos, CC BY-SA 4.0.
 
 ## Rebuilding the data
 
-The scripts in `scripts/` were run in this order: `process.py`, `augment.py`, `enrich.py`, `lidar_raster.py`, `lidar_build.py`, `poles.py`, `scanmesh.py`, `bridges.py`, `features.py`, `splat.py`, `transit.py`, `shops.py`, `bridgefix.py`. They need Python with numpy, laspy, pyproj and Pillow. They have hard-coded input paths at the top, so edit those to point at your own downloads (Overpass exports, USGS LAZ tiles, NAIP image, KAT GTFS).
+The scripts in `scripts/` were run in this order: `process.py`, `augment.py`, `enrich.py`, `lidar_raster.py`, `lidar_build.py`, `poles.py`, `scanmesh.py`, `bridges.py`, `features.py`, `splat.py`, `transit.py`, `shops.py`, `bridgefix.py`, `roofcolor.py`, `overlaps.py`, `overrides.py`. They need Python with numpy, laspy, pyproj and Pillow. They have hard-coded input paths at the top, so edit those to point at your own downloads (Overpass exports, USGS LAZ tiles, NAIP image, KAT GTFS).
 
 ## Licence
 
