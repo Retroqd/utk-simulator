@@ -16,7 +16,7 @@ for r in C['roads']:
     ux,uy=(bx-ax)/L,(by-ay)/L;nx,ny=-uy,ux
     for t in np.arange(0,L,2.5):
       x,y=ax+ux*t,ay+uy*t;hd=hs[k]+(hs[k+1]-hs[k])*t/L
-      side=min(samp(x+nx*(rad+6),y+ny*(rad+6)),samp(x-nx*(rad+6),y-ny*(rad+6)))
+      side=max(samp(x+nx*(rad+6),y+ny*(rad+6)),samp(x-nx*(rad+6),y-ny*(rad+6)))
       if hd-side<2.5:continue
       for o in np.arange(-rad,rad+.1,2.5):
         px,py=x+nx*o,y+ny*o;i=int(round((py-y0)/s));j=int(round((px-x0)/s))
