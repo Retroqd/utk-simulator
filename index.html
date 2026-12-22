@@ -78,7 +78,7 @@ a{color:inherit}
 #bigmap>.card{width:min(1100px,100%);height:min(900px,100%);display:flex;flex-direction:column;padding:12px}
 #bigmap .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 #bigmap .top h2{font-size:26px}
-#mapc{flex:1;width:100%;border-radius:10px;cursor:crosshair;background:#b5c79a;touch-action:none}
+.mwrap{position:relative;flex:1;min-height:0}#mapc{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;cursor:crosshair;background:#b5c79a;touch-action:none}.mz{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}.mz button{width:42px;height:42px;border-radius:12px;border:0;background:#fff;color:#1d1d1f;box-shadow:0 2px 8px rgba(0,0,0,.25);font:700 24px/1 Barlow,sans-serif;cursor:pointer;display:grid;place-items:center}.mz button:hover{background:#fff3e6}.mz svg{width:22px;height:22px;fill:none;stroke:#1d1d1f;stroke-width:2.2;stroke-linecap:round}
 kbd{display:inline-block;min-width:26px;padding:1px 7px;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;font:600 13px Barlow,sans-serif;text-align:center}
 #help table{border-collapse:collapse;width:100%}
 #help td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
@@ -167,6 +167,7 @@ body.touch #br button{min-width:58px;min-height:54px}
 body.touch #bl{bottom:170px}
 body.touch #br kbd{display:none}
 body.touch #jump{bottom:104px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -178,7 +179,7 @@ body.touch #jump{bottom:104px}
   <div id="load">Loading campus…</div>
   <div class="row">
     <button class="pri" id="play" disabled>Play</button>
-    <button id="cust1">Customize character</button>
+    <button id="cust1" hidden>Customize character</button>
   </div>
   <div class="tips"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Shift</kbd> run</span><span><kbd>B</kbd> bike</span><span><kbd>M</kbd> map</span><button id="help1" class="link">All controls</button></div>
   <small>Built from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data. Buildings, trees and terrain measured from USGS 2016 LiDAR, aerial photo from USDA NAIP, bus routes and stops from Knoxville Area Transit, street details checked against Mapillary photos (CC BY-SA).</small>
@@ -195,7 +196,7 @@ body.touch #jump{bottom:104px}
   <div id="br" class="card">
     <button id="bikeb" title="Bike (B)"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.5 7.5M9 9 12 16.5h-6.5M14 6h2.5"/></svg><span class="lbl">Bike</span><kbd>B</kbd></button>
     <button id="mapb" title="Map (M)"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span class="lbl">Map</span><kbd>M</kbd></button>
-    <button id="custb" title="Character"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/></svg><span class="lbl">Character</span></button>
+    <button id="custb" title="Character" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/></svg><span class="lbl">Character</span></button>
     <button id="setb" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="lbl">Settings</span></button>
     <button id="helpb" title="Controls" aria-label="Controls"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span class="lbl">Help</span></button>
   </div>
@@ -248,9 +249,9 @@ body.touch #jump{bottom:104px}
 </div></div>
 
 <div id="bigmap" class="panel hide"><div class="card">
-  <div class="top"><h2>Campus map</h2><span class="sub">Tap anywhere to set a destination, then follow the arrow or teleport</span>
+  <div class="top"><h2>Campus map</h2><span class="sub">Scroll or pinch to zoom, drag to move. Tap to set a destination, then follow the arrow or teleport</span>
   <span class="mbtn"><button id="tp" class="pri">Teleport there</button><button id="mapx" class="xb" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
-  <canvas id="mapc"></canvas>
+  <div class="mwrap"><canvas id="mapc"></canvas><div class="mz"><button id="mzin" aria-label="Zoom in">+</button><button id="mzout" aria-label="Zoom out">&minus;</button><button id="mzme" aria-label="Centre on me" title="Centre on me"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div></div>
 </div></div>
 
 <div id="help" class="panel hide"><div class="card">
@@ -272,7 +273,7 @@ body.touch #jump{bottom:104px}
       <li><span>Left stick</span>Move, push all the way to run</li>
       <li><span>Drag right side</span>Look around</li>
       <li><span>Pinch</span>Zoom</li>
-      <li><span>Buttons</span>Bike, map, character, settings</li></ul></section>
+      <li><span>Buttons</span>Bike, map, settings, help</li></ul></section>
   </div>
   <div class="tipbox"><b>Campus tour</b> Visit all the landmarks. Orange beams mark the ones you haven't reached; open the tour and tap <b>Guide</b> for an arrow that points the way.</div>
   </div>

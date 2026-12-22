@@ -143,7 +143,7 @@ function H(x,y){if(NEY&&x>NEY.bb[0]&&x<NEY.bb[2]&&y>NEY.bb[1]&&y<NEY.bb[3]&&pip(
 function Hfar(x,y){const [x0,y0,x1,y1]=B;const dx=Math.max(x0-x,0,x-x1),dy=Math.max(y0-y,0,y-y1);const d=Math.hypot(dx,dy);const h=H(x,y);if(!d)return h;const t=Math.min(1,d/400);return h*(1-t)+14*t}
 function bridgeH(x,y,cur){let best=null,bd=1e9;for(const s of bgrid[Math.floor(x/CELL)+','+Math.floor(y/CELL)]||[]){const dx=s[2]-s[0],dy=s[3]-s[1];const l=dx*dx+dy*dy||1;let t=((x-s[0])*dx+(y-s[1])*dy)/l;const ex=s[6]/2/Math.sqrt(l);if(t<-ex||t>1+ex)continue;t=clamp(t,0,1);const d=Math.hypot(s[0]+t*dx-x,s[1]+t*dy-y);if(d>s[6]/2+.4)continue;const h=s[4]+(s[5]-s[4])*t;const e=Math.abs(h-cur);if(e<3&&e<bd){bd=e;best=h}}return best}
 function groundAt(x,y,cur){const h=H(x,y);const b=bridgeH(x,y,cur);return b!==null&&b>h-0.5?b:h}
-const AREA_C={1:'#86ae5a',2:'#79a64f',3:'#678f3e',4:'#4a7536',5:'#3f7aa8',6:'#7c7f84',7:'#cfc5b0',8:'#b49d77',9:'#c9a46e',10:'#55a043',11:'#4a4e54',12:'#4fb6dc'};
+const AREA_C={1:'#86ae5a',2:'#79a64f',3:'#678f3e',4:'#4a7536',5:'#3f7aa8',6:'#7c7f84',7:'#cfc5b0',8:'#b49d77',9:'#c9a46e',10:'#55a043',11:'#4a4e54',12:'#4fb6dc',13:'#4e7a5c'};
 function seamless(w,h,draw){return tex(w,h,(g)=>{for(const ox of [-w,0,w])for(const oy of [-h,0,h]){g.save();g.translate(ox,oy);draw(g,w,h);g.restore()}})}
 function groundTextures(){const R=s=>rand(s);
   const grass=seamless(512,512,(g,w,h)=>{if(g.__d)return;g.fillStyle='#5f8a3c';g.fillRect(0,0,w,h);const r=R(5);for(let i=0;i<14000;i++){const x=r()*w,y=r()*h,l=3+r()*7,a=-1.9+r()*.8,v=r();g.strokeStyle=v<.33?'rgba(40,70,25,.55)':v<.66?'rgba(120,160,70,.5)':'rgba(160,170,90,.35)';g.lineWidth=1+r();g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
@@ -1109,6 +1109,51 @@ function buildPatSummitt(){const ix=286.4,iy=-357.6,ax=375,ay=-277;let dx=ax-ix,
   // statue of Pat Summitt stands in the plaza behind the wall
   const sp=pt(face+Math.PI,4),sg=H(sp[0],sp[1]);const ped=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.4,1.2,16),cap);ped.position.set(sp[0],sg+0.6,-sp[1]);scene.add(ped);
   const br=new THREE.MeshLambertMaterial({color:col('#5a4632')});const body=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,1.9,10),br);body.position.set(sp[0],sg+2.15,-sp[1]);scene.add(body);const hd=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),br);hd.position.set(sp[0],sg+3.3,-sp[1]);scene.add(hd)}
+
+/* ---------- tennis / pickleball courts and painted parking stalls ---------- */
+function drapeGrid(f,holes,cell,lift,uvf,P,U,I,topY){ // fill polygon f with cell-size quads, each corner sat on the terrain (or at topY)
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<f.length;i+=2){x0=Math.min(x0,f[i]);x1=Math.max(x1,f[i]);y0=Math.min(y0,f[i+1]);y1=Math.max(y1,f[i+1])}
+  if((x1-x0)*(y1-y0)>4e5)return;
+  for(let x=x0;x<x1;x+=cell)for(let y=y0;y<y1;y+=cell){const cx=x+cell/2,cy=y+cell/2;if(!pip(cx,cy,f))continue;if(holes&&holes.some(h=>pip(cx,cy,h)))continue;
+    const b=P.length/3;for(const [vx,vy] of [[x,y],[x+cell,y],[x+cell,y+cell],[x,y+cell]]){P.push(vx,(topY!=null?topY:H(vx,vy))+lift,-vy);const uv=uvf(vx,vy);U.push(uv[0],uv[1])}
+    I.push(b,b+1,b+2,b,b+2,b+3)}}
+function buildParkingLines(){
+  const c=document.createElement('canvas');c.width=64;c.height=512;const g=c.getContext('2d');g.clearRect(0,0,64,512);g.fillStyle='#f4f4ee';
+  // one tile = one 2.7 m stall wide x 16 m deep: 5 m stall, 6 m aisle, 5 m stall
+  const ppm=512/16;g.fillRect(0,0,4,5*ppm);g.fillRect(0,11*ppm,4,5*ppm);g.fillRect(0,5*ppm-3,64,3);g.fillRect(0,11*ppm,64,3);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const P=[],U=[],I=[];
+  const lot=(f,holes,topY)=>{let best=0,ang=0;for(let i=2;i<f.length;i+=2){const l=Math.hypot(f[i]-f[i-2],f[i+1]-f[i-1]);if(l>best){best=l;ang=Math.atan2(f[i+1]-f[i-1],f[i]-f[i-2])}}
+    const ca=Math.cos(ang),sa=Math.sin(ang),ox=f[0],oy=f[1];drapeGrid(f,holes,3,topY!=null?0.06:0.1,(x,y)=>{const dx=x-ox,dy=y-oy;return [(dx*ca+dy*sa)/2.7,(-dx*sa+dy*ca)/16]},P,U,I,topY)};
+  for(const a of D.areas)if(a[0]===6)lot(a[1],a[2]);
+  // parking garage top decks
+  for(const b of D.buildings)if(b.t===5&&!b.hide&&!b.uc&&!/demolition/.test(b.n||'')){const gm=gmaxOf(b);if(b.h>2.5)lot(b.p,null,gm+b.h);if(b.lv)for(const l of b.lv)if(l[1]&&l[1].length>=6&&l[0]>gm+2.5)lot(l[1],null,l[0])}
+  if(!I.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:t,transparent:true,alphaTest:0.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;m.renderOrder=1;scene.add(m)}
+function courtTex(kind){return tex(256,512,(g,w,h)=>{ // court drawn lengthwise along v
+  if(kind==='t'){g.fillStyle='#3d6db0';g.fillRect(0,0,w,h);const sx=w/10.97,sy=h/23.77;g.strokeStyle='#fbfbf8';g.lineWidth=4;
+    g.strokeRect(2,2,w-4,h-4);const si=1.37*sx;g.beginPath();g.moveTo(si,0);g.lineTo(si,h);g.moveTo(w-si,0);g.lineTo(w-si,h);
+    const sv=(23.77/2-6.40)*sy;g.moveTo(si,sv);g.lineTo(w-si,sv);g.moveTo(si,h-sv);g.lineTo(w-si,h-sv);g.moveTo(w/2,sv);g.lineTo(w/2,h-sv);g.moveTo(w/2,0);g.lineTo(w/2,8);g.moveTo(w/2,h);g.lineTo(w/2,h-8);g.stroke()}
+  else{g.fillStyle='#3f7a52';g.fillRect(0,0,w,h);const sy=h/13.41,sx=w/6.10;g.fillStyle='#4f6fa8';g.fillRect(0,0,w,h);g.fillStyle='#5f8a55';g.fillRect(0,h/2-2.13*sy,w,4.26*sy);
+    g.strokeStyle='#fbfbf8';g.lineWidth=4;g.strokeRect(2,2,w-4,h-4);g.beginPath();g.moveTo(0,h/2-2.13*sy);g.lineTo(w,h/2-2.13*sy);g.moveTo(0,h/2+2.13*sy);g.lineTo(w,h/2+2.13*sy);g.moveTo(w/2,0);g.lineTo(w/2,h/2-2.13*sy);g.moveTo(w/2,h);g.lineTo(w/2,h/2+2.13*sy);g.stroke()}
+  },false)}
+function buildCourts(){const C=D.props.courts||[];if(!C.length)return;const T={t:courtTex('t'),p:courtTex('p')};
+  {const P=[],U=[],I=[];for(const ar of D.areas)if(ar[0]===13)drapeGrid(ar[1],ar[2],2,0.09,(x,y)=>[x/4,y/4],P,U,I);
+   if(I.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();
+    const st=tex(64,64,(g,w,h)=>{g.fillStyle='#4e7a5c';g.fillRect(0,0,w,h);noise(g,w,h,300,'rgba(0,0,0,.05)','rgba(255,255,255,.04)',1,2,7)});
+    const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:st,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;scene.add(m)}}
+  const netM=new THREE.MeshLambertMaterial({color:col('#1d2226'),transparent:true,opacity:0.55,side:THREE.DoubleSide,depthWrite:false}),tapeM=new THREE.MeshLambertMaterial({color:col('#f4f4f0')}),postM=new THREE.MeshLambertMaterial({color:col('#2c3238')});
+  for(const [cx,cy,ang,L,W,kind] of C){ // L along the court's length (ang), W across
+    const ca=Math.cos(ang),sa=Math.sin(ang);const courts=kind==='t'?[[0,10.97,23.77]]:[[-6.9,6.10,13.41],[6.9,6.10,13.41]];
+    for(const [off,cw,cl] of courts){const ux=cx+ca*off,uy=cy+sa*off;
+      const P=[],U=[],I=[];const nu=4,nv=8;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const a=(i/nu-0.5)*cw,l=(j/nv-0.5)*cl;const x=ux+ca*l-sa*a,y=uy+sa*l+ca*a;P.push(x,H(x,y)+0.12,-y);U.push(i/nu,j/nv)}
+      for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*(nu+1)+i;I.push(k,k+1,k+nu+2,k,k+nu+2,k+nu+1)}
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();
+      const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:T[kind],side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.receiveShadow=true;scene.add(m);
+      // net across the middle, posts just outside the sidelines
+      const nh=kind==='t'?1.0:0.9,nw=cw+(kind==='t'?1.8:0.6),g0=H(ux,uy)+0.12;const net=new THREE.Mesh(new THREE.PlaneGeometry(nw,nh*0.9),netM);net.position.set(ux,g0+nh*0.45,-uy);net.rotation.y=ang+Math.PI/2;scene.add(net);
+      const tape=new THREE.Mesh(new THREE.BoxGeometry(nw,0.07,0.04),tapeM);tape.position.set(ux,g0+nh*0.93,-uy);tape.rotation.y=ang+Math.PI/2;scene.add(tape);
+      for(const sgn of [-1,1]){const px=ux-sa*sgn*nw/2,py=uy+ca*sgn*nw/2;const post=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,nh+0.07,6),postM);post.position.set(px,g0+(nh+0.07)/2,-py);scene.add(post)}}}}
 /* ---------- Fort Sanders: wooden utility poles with overhead wires along the side streets ---------- */
 function buildUtilityPoles(){const pts=[],LP=[];const wood=new THREE.MeshLambertMaterial({color:col('#6b5440')});
   for(const r of D.roads){const cls=D.rn[r[0]];if(r[2]||!['residential','tertiary','unclassified'].includes(cls))continue;const f=r[1];let cx=0,cy=0;for(let i=0;i<f.length;i+=2){cx+=f[i];cy+=f[i+1]}cx/=f.length/2;cy/=f.length/2;if(!(cx>-1000&&cx<-250&&cy>250&&cy<1000))continue;
@@ -1194,17 +1239,46 @@ function drawMini(){if(!mapC)return;const Sz=mini.width,[x0,,,y1]=B;const z=1.4;
   mg.save();mg.translate(Sz/2,Sz/2);mg.rotate(yaw-heading+Math.PI);mg.fillStyle='#ff8200';mg.strokeStyle='#fff';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-14);mg.lineTo(10,11);mg.lineTo(0,5);mg.lineTo(-10,11);mg.closePath();mg.fill();mg.stroke();mg.restore();
   mg.save();mg.translate(Sz/2,Sz/2);mg.rotate(yaw);mg.fillStyle='#222';mg.font='800 26px "Barlow Condensed",sans-serif';mg.textAlign='center';mg.fillText('N',0,-Sz/2+30);mg.restore()}
 const mapc=$('mapc'),mcg=mapc.getContext('2d');let mapPick=null,mapView={s:1,ox:0,oy:0,dpr:1};
-function drawBig(){const rc=mapc.getBoundingClientRect();const dpr=Math.min(devicePixelRatio,2);mapc.width=rc.width*dpr;mapc.height=rc.height*dpr;
-  const s=Math.min(mapc.width/mapC.width,mapc.height/mapC.height);const ox=(mapc.width-mapC.width*s)/2,oy=(mapc.height-mapC.height*s)/2;mapView={s,ox,oy,dpr};
-  mcg.fillStyle='#b9c99c';mcg.fillRect(0,0,mapc.width,mapc.height);mcg.drawImage(mapC,ox,oy,mapC.width*s,mapC.height*s);
-  const [x0,,,y1]=B;const Tp=(x,y)=>[ox+(x-x0)*MS*s,oy+(y1-y)*MS*s];mcg.font=`600 ${13*dpr}px Barlow,sans-serif`;mcg.textAlign='center';
+let mapZ=1,mapCx=null,mapCy=null,MAPBB=null;
+function mapBBs(){const bb=f=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<f.length;i+=2){a=Math.min(a,f[i]);c=Math.max(c,f[i]);b=Math.min(b,f[i+1]);d=Math.max(d,f[i+1])}return [a,b,c,d]};
+  MAPBB={areas:D.areas.map(a=>bb(a[1])),roads:D.roads.map(r=>bb(r[1])),bld:D.buildings.map(b=>bb(b.p)),water:D.water.map(w=>bb(w[1]))}}
+function drawBig(){const rc=mapc.getBoundingClientRect();const dpr=Math.min(devicePixelRatio,2);const W=mapc.width=Math.round(rc.width*dpr),Hh=mapc.height=Math.round(rc.height*dpr);
+  const [x0,y0,x1,y1]=B;if(mapCx===null){mapCx=(x0+x1)/2;mapCy=(y0+y1)/2}
+  const s0=Math.min(W/mapC.width,Hh/mapC.height),sw=s0*MS*mapZ;mapCx=Math.max(x0,Math.min(x1,mapCx));mapCy=Math.max(y0,Math.min(y1,mapCy));
+  mapView={sw,cx:mapCx,cy:mapCy,W,H:Hh,dpr};const Tp=(x,y)=>[W/2+(x-mapCx)*sw,Hh/2-(y-mapCy)*sw];
+  mcg.fillStyle='#b9c99c';mcg.fillRect(0,0,W,Hh);mcg.imageSmoothingQuality='high';
+  {const [a,b]=Tp(x0,y1);mcg.drawImage(mapC,a,b,mapC.width*s0*mapZ,mapC.height*s0*mapZ)}
+  if(mapZ>1.6){ // redraw the vector map sharply at this zoom, only what is on screen
+    if(!MAPBB)mapBBs();const vx0=mapCx-W/2/sw,vx1=mapCx+W/2/sw,vy0=mapCy-Hh/2/sw,vy1=mapCy+Hh/2/sw,vis=q=>q[2]>=vx0&&q[0]<=vx1&&q[3]>=vy0&&q[1]<=vy1;
+    const path=f=>{mcg.beginPath();for(let i=0;i<f.length;i+=2){const [a,b]=Tp(f[i],f[i+1]);i?mcg.lineTo(a,b):mcg.moveTo(a,b)}};
+    D.water.forEach((w,k)=>{if(w[0]<250&&vis(MAPBB.water[k])){path(w[1]);mcg.lineWidth=w[0]*sw;mcg.strokeStyle=AREA_C[5];mcg.lineCap=mcg.lineJoin='round';mcg.stroke()}});
+    D.areas.forEach((a,k)=>{if(vis(MAPBB.areas[k])){path(a[1]);mcg.closePath();mcg.fillStyle=AREA_C[a[0]];mcg.fill()}});
+    D.roads.forEach((r,k)=>{if(vis(MAPBB.roads[k])){path(r[1]);mcg.lineWidth=Math.max(1,D.rw[r[0]]*sw*(r[0]<14?1.3:1));mcg.strokeStyle=r[0]<14?'#fdfdfb':'#e2d9c6';mcg.lineCap=mcg.lineJoin='round';mcg.stroke()}});
+    D.buildings.forEach((b,k)=>{if(vis(MAPBB.bld[k])){path(b.p);mcg.closePath();mcg.fillStyle=b.n?'#b8774f':'#a2968a';mcg.fill();if(mapZ>4){mcg.strokeStyle='rgba(60,40,30,.35)';mcg.lineWidth=dpr;mcg.stroke()}}});
+    if(D.special.neyland){path(D.special.neyland.outer);mcg.closePath();mcg.fillStyle='#ff8200';mcg.fill()}
+    if(mapZ>3.2){mcg.font=`500 ${11*dpr}px Barlow,sans-serif`;mcg.textAlign='center';mcg.lineWidth=3*dpr;const used=[];
+      D.buildings.forEach((b,k)=>{if(!b.n||!vis(MAPBB.bld[k]))return;const q=MAPBB.bld[k];if((q[2]-q[0])*sw<45*dpr)return;let cx=0,cy=0,n=b.p.length/2;for(let i=0;i<b.p.length;i+=2){cx+=b.p[i];cy+=b.p[i+1]}const [a,c]=Tp(cx/n,cy/n);
+        const tw=mcg.measureText(b.n).width;if(used.some(u=>Math.abs(u[0]-a)<(u[2]+tw)/2&&Math.abs(u[1]-c)<14*dpr))return;used.push([a,c,tw]);mcg.strokeStyle='rgba(255,255,255,.85)';mcg.strokeText(b.n,a,c);mcg.fillStyle='#3b2a20';mcg.fillText(b.n,a,c)})}}
+  mcg.font=`600 ${13*dpr}px Barlow,sans-serif`;mcg.textAlign='center';
   D.landmarks.forEach(l=>{const [a,b]=Tp(l.x,l.y);mcg.fillStyle=visited.has(l.n)?'#fff':'#ff8200';mcg.strokeStyle='#222';mcg.lineWidth=1.5*dpr;mcg.beginPath();mcg.arc(a,b,6*dpr,0,7);mcg.fill();mcg.stroke();mcg.lineWidth=3*dpr;mcg.strokeStyle='rgba(255,255,255,.9)';mcg.strokeText(l.n,a,b-10*dpr);mcg.fillStyle='#1d1d1f';mcg.fillText(l.n,a,b-10*dpr)});
   if(mapPick){const [a,b]=Tp(mapPick[0],mapPick[1]);mcg.strokeStyle='#d00';mcg.lineWidth=3*dpr;mcg.beginPath();mcg.arc(a,b,10*dpr,0,7);mcg.stroke()}
   if(typeof MP!=='undefined')for(const r of MP.peers.values()){if(!r.has)continue;const [u,v]=Tp(r.x,r.y);mcg.fillStyle='#3ccf6e';mcg.strokeStyle='#fff';mcg.lineWidth=1.5*dpr;mcg.beginPath();mcg.arc(u,v,4.5*dpr,0,7);mcg.fill();mcg.stroke()}
   const [a,b]=Tp(pl.x,pl.y);mcg.save();mcg.translate(a,b);mcg.rotate(-heading+Math.PI);mcg.fillStyle='#ff8200';mcg.strokeStyle='#fff';mcg.lineWidth=2*dpr;mcg.beginPath();mcg.moveTo(0,-12*dpr);mcg.lineTo(9*dpr,10*dpr);mcg.lineTo(0,5*dpr);mcg.lineTo(-9*dpr,10*dpr);mcg.closePath();mcg.fill();mcg.stroke();mcg.restore()}
-mapc.addEventListener('pointerdown',e=>{const rc=mapc.getBoundingClientRect();const {s,ox,oy,dpr}=mapView;const [x0,,,y1]=B;const sx=(e.clientX-rc.left)*dpr,sy=(e.clientY-rc.top)*dpr;const mx=(sx-ox)/s/MS+x0,my=y1-(sy-oy)/s/MS;
-  let best=-1,bd=22*dpr;D.landmarks.forEach((l,i)=>{const d=Math.hypot(ox+(l.x-x0)*MS*s-sx,oy+(y1-l.y)*MS*s-sy);if(d<bd){bd=d;best=i}});
-  if(best>=0){setTarget(best);mapPick=[D.landmarks[best].x,D.landmarks[best].y]}else{mapPick=[mx,my];setTarget(-1,{x:mx,y:my,n:'Dropped pin'})}drawBig()});
+function mapZoomAt(f,sx,sy){const v=mapView;const wx=v.cx+(sx-v.W/2)/v.sw,wy=v.cy-(sy-v.H/2)/v.sw;const z=Math.max(1,Math.min(14,mapZ*f));const sw2=v.sw*z/mapZ;mapZ=z;mapCx=wx-(sx-v.W/2)/sw2;mapCy=wy+(sy-v.H/2)/sw2;if(mapZ===1){const [x0,y0,x1,y1]=B;mapCx=(x0+x1)/2;mapCy=(y0+y1)/2}drawBig()}
+function mapPickAt(sx,sy){const v=mapView,dpr=v.dpr;const mx=v.cx+(sx-v.W/2)/v.sw,my=v.cy-(sy-v.H/2)/v.sw;
+  let best=-1,bd=22*dpr;D.landmarks.forEach((l,i)=>{const d=Math.hypot(v.W/2+(l.x-v.cx)*v.sw-sx,v.H/2-(l.y-v.cy)*v.sw-sy);if(d<bd){bd=d;best=i}});
+  if(best>=0){setTarget(best);mapPick=[D.landmarks[best].x,D.landmarks[best].y]}else{mapPick=[mx,my];setTarget(-1,{x:mx,y:my,n:'Dropped pin'})}drawBig()}
+{const ptr=new Map();let moved=false,pinch=null;const loc=e=>{const rc=mapc.getBoundingClientRect(),d=mapView.dpr;return [(e.clientX-rc.left)*d,(e.clientY-rc.top)*d]};
+  mapc.addEventListener('pointerdown',e=>{mapc.setPointerCapture(e.pointerId);ptr.set(e.pointerId,loc(e));moved=false;if(ptr.size===2){const [p,q]=[...ptr.values()];pinch={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:mapZ}}});
+  mapc.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId),n=loc(e);
+    if(ptr.size===1){const dx=n[0]-o[0],dy=n[1]-o[1];if(!moved&&Math.hypot(dx,dy)<6*mapView.dpr)return;moved=true;mapc.style.cursor='grabbing';mapCx-=dx/mapView.sw;mapCy+=dy/mapView.sw;ptr.set(e.pointerId,n);drawBig()}
+    else if(ptr.size===2&&pinch){ptr.set(e.pointerId,n);moved=true;const [p,q]=[...ptr.values()];const d=Math.hypot(p[0]-q[0],p[1]-q[1]);mapZoomAt(pinch.z*d/pinch.d/mapZ,(p[0]+q[0])/2,(p[1]+q[1])/2)}});
+  const up=e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;mapc.style.cursor='';if(!moved&&ptr.size===0&&e.type==='pointerup')mapPickAt(p[0],p[1])};
+  mapc.addEventListener('pointerup',up);mapc.addEventListener('pointercancel',up);
+  mapc.addEventListener('wheel',e=>{e.preventDefault();const [sx,sy]=loc(e);mapZoomAt(Math.exp(-e.deltaY*0.0018),sx,sy)},{passive:false});
+  $('mzin').onclick=()=>mapZoomAt(1.6,mapView.W/2,mapView.H/2);$('mzout').onclick=()=>mapZoomAt(1/1.6,mapView.W/2,mapView.H/2);
+  $('mzme').onclick=()=>{if(mapZ<3)mapZ=4;mapCx=pl.x;mapCy=pl.y;drawBig()};
+  addEventListener('keydown',e=>{if(mode!=='map')return;if(e.key==='+'||e.key==='='){mapZoomAt(1.4,mapView.W/2,mapView.H/2)}else if(e.key==='-'||e.key==='_'){mapZoomAt(1/1.4,mapView.W/2,mapView.H/2)}});}
 
 /* ---------- character ---------- */
 const pl={x:0,y:0,h:0,gy:0,vy:0,bike:false,anim:0};let heading=0,yaw=0.6,pitch=0.32,dist=7.5,camDist=7.5;
@@ -1410,7 +1484,7 @@ function build(data){
   buildTerrain();buildRoads();
   if(D.props)D.trees=D.trees.concat(D.props.trees);
   buildBuildings();buildNeyland();buildScans();buildSpecials();buildProps();buildTrees();buildBeacons();buildMapCanvas();
-  buildPeople();buildCars();buildBuses();buildShopSigns();buildWalkwaySign();buildLetters();buildPylons();buildSignals();buildPedSignals();buildViaducts();buildPatSummitt();buildUtilityPoles();buildBoats();buildTents();
+  buildPeople();buildCars();buildBuses();buildShopSigns();buildWalkwaySign();buildLetters();buildPylons();buildSignals();buildPedSignals();buildViaducts();buildPatSummitt();buildUtilityPoles();buildCourts();buildParkingLines();buildBoats();buildTents();
 }
 fetch('campus.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
   build(data);const sp=D.special.spawn||[0,0];[pl.x,pl.y]=freeSpot(sp[0],sp[1]);
