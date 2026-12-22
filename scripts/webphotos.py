@@ -11,7 +11,8 @@ def mrect(b):
   e1=math.dist(rc[0],rc[1]);e2=math.dist(rc[1],rc[2])
   if e1>=e2:return [round(R.centroid.x,2),round(R.centroid.y,2),round(math.atan2(rc[1][1]-rc[0][1],rc[1][0]-rc[0][0]),3),round(e1,2),round(e2,2)]
   return [round(R.centroid.x,2),round(R.centroid.y,2),round(math.atan2(rc[2][1]-rc[1][1],rc[2][0]-rc[1][0]),3),round(e2,2),round(e1,2)]
-sh=get('Sophronia Strong Hall');sh.pop('lv',None);sh.pop('lh',None);sh.pop('lt',None);sh['h']=27;sh['roof']=mrect(sh);sh['rh']=14;sh['rc']='#c4623d';sh['rr']=1;sh['st']='brick';sh['wc']='#b5563a'
+# keep the original per-part heights so the round front wing stays low (only a few storeys)
+sh=get('Sophronia Strong Hall');sh['st']='brick';sh['wc']='#b5563a'
 mc=get('McClung Tower');mc['st']='modern';mc['wc']='#a97f57';mc['flat']=1;mc.pop('rr',None)
 mk=get('Min H. Kao Electrical Engineering and Computer Science Building');mk['st']='brick';mk['wc']='#a9533a';mk['sl']=1;mk['rc']='#8c9196'
 P=_P(list(zip(mk['p'][0::2],mk['p'][1::2]))).buffer(0)
