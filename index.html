@@ -33,6 +33,7 @@ h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.01e
 #title .row{display:flex;gap:10px;flex-wrap:wrap}
 #title .row button{flex:1 1 150px;font-size:17px}
 #title small{display:block;margin-top:14px;font-size:13px;opacity:.75}
+@media(max-height:560px){#title{bottom:10px;width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 20px);overflow:auto;padding:14px 20px 12px;border-top-width:5px}#title h1{font-size:30px;margin:0 0 4px}#title h1 span{display:inline}#title p{margin:0 0 10px;font-size:15px}#title .tips{margin-top:8px}#title small{margin-top:8px;font-size:12px}}
 #load{font-size:14px;margin:0 0 12px;opacity:.8}
 a{color:inherit}
 /* HUD */
@@ -182,7 +183,7 @@ body.touch #jump{bottom:104px}
     <button id="cust1" hidden>Customize character</button>
   </div>
   <div class="tips"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Shift</kbd> run</span><span><kbd>B</kbd> bike</span><span><kbd>M</kbd> map</span><button id="help1" class="link">All controls</button></div>
-  <small>Built from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data. Buildings, trees and terrain measured from USGS 2016 LiDAR, aerial photo from USDA NAIP, bus routes and stops from Knoxville Area Transit, street details checked against Mapillary photos (CC BY-SA).</small>
+  <small>Unofficial fan project, not affiliated with the University of Tennessee. Built from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data. Buildings, trees and terrain measured from USGS 2016 LiDAR, aerial photo from USDA NAIP, bus routes and stops from Knoxville Area Transit, street details checked against Mapillary photos (CC BY-SA).</small>
 </div>
 
 <div id="hud" class="hide">

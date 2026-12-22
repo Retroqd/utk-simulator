@@ -6,7 +6,7 @@ This is an unofficial fan project. It is not affiliated with or endorsed by the 
 
 ## Play
 
-Open the live site (GitHub Pages link in the repo's About box), or run it yourself:
+To run it on your own computer:
 
 ```
 python3 -m http.server 8000
@@ -23,17 +23,17 @@ Then go to http://localhost:8000. The page needs to come from a web server; open
 | `campus.json` | Buildings, roads, terrain, trees, props, bus routes, all in local metres |
 | `ground.jpg`, `roofs.jpg` | Aerial photo, used for the "Aerial photo" ground setting |
 | `splat.jpg` | Ground-type map (grass, dirt, pavement, asphalt) for the detailed ground |
-| `config.js` | Multiplayer server address |
-| `server/` | Multiplayer relay (Cloudflare Worker + Durable Object) |
+| `config.js` | Multiplayer server address (empty, so multiplayer is off) |
+| `server/` | Optional multiplayer relay (Cloudflare Worker + Durable Object), not in use |
 | `scripts/` | The Python pipeline that built `campus.json` from the raw data |
 
 Controls: WASD or arrow keys to move, Shift to run, B for bike, V for first person, M for the map, P for photo mode. On phones, use the on-screen joystick.
 
-## Multiplayer
+## Multiplayer (turned off)
 
-Players see each other walking and biking around campus, with name tags and an online count. The game connects to a small relay server that runs free on Cloudflare Workers (`server/`).
+The game is single-player. The code for a multiplayer mode is in here, but it's turned off and no server is running.
 
-To run your own server:
+To try it on your own copy, put the relay in `server/` on Cloudflare Workers:
 
 ```
 cd server
@@ -42,7 +42,7 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-Wrangler prints a URL like `https://utk-multiplayer.NAME.workers.dev`. Put it in `config.js` as `wss://utk-multiplayer.NAME.workers.dev/ws`. With `config.js` left empty, the game is single-player.
+Wrangler prints a URL like `https://utk-multiplayer.NAME.workers.dev`. Put it in `config.js` as `wss://utk-multiplayer.NAME.workers.dev/ws`.
 
 ## Data sources and credits
 
@@ -55,7 +55,7 @@ Wrangler prints a URL like `https://utk-multiplayer.NAME.workers.dev`. Put it in
 
 ## Rebuilding the data
 
-The scripts in `scripts/` were run in this order: `process.py`, `augment.py`, `enrich.py`, `lidar_raster.py`, `lidar_build.py`, `poles.py`, `scanmesh.py`, `bridges.py`, `features.py`, `splat.py`, `transit.py`, `shops.py`, `bridgefix.py`, `roofcolor.py`, `overlaps.py`, `overrides.py`. They need Python with numpy, laspy, pyproj and Pillow. They have hard-coded input paths at the top, so edit those to point at your own downloads (Overpass exports, USGS LAZ tiles, NAIP image, KAT GTFS).
+The scripts in `scripts/` were run in this order: `process.py`, `augment.py`, `enrich.py`, `lidar_raster.py`, `lidar_build.py`, `poles.py`, `scanmesh.py`, `bridges.py`, `features.py`, `splat.py`, `transit.py`, `shops.py`, `bridgefix.py`, `roofcolor.py`, `overlaps.py`, `overrides.py`. The looks came last: `cleanshapes.py` (straightens the scanned roof levels), `lookfix.py`, `doors.py` (puts entrances where footpaths meet buildings), `roofs.py` (hips, gables and flat roofs) and `curbs.py`. They need Python with numpy, laspy, pyproj, shapely and Pillow. They have hard-coded input paths at the top, so edit those to point at your own downloads (Overpass exports, USGS LAZ tiles, NAIP image, KAT GTFS).
 
 ## Licence
 
