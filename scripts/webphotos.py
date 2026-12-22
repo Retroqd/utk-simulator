@@ -11,8 +11,38 @@ def mrect(b):
   e1=math.dist(rc[0],rc[1]);e2=math.dist(rc[1],rc[2])
   if e1>=e2:return [round(R.centroid.x,2),round(R.centroid.y,2),round(math.atan2(rc[1][1]-rc[0][1],rc[1][0]-rc[0][0]),3),round(e1,2),round(e2,2)]
   return [round(R.centroid.x,2),round(R.centroid.y,2),round(math.atan2(rc[2][1]-rc[1][1],rc[2][0]-rc[1][0]),3),round(e2,2),round(e1,2)]
-# keep the original per-part heights so the round front wing stays low (only a few storeys)
-sh=get('Sophronia Strong Hall');sh['st']='brick';sh['wc']='#b5563a'
+# Strong Hall, matched to the Lewis Group Architects photo: split the one OSM footprint into
+#  - the tall main block (orange-red brick with white stone stripes, steep red gable roof)
+#  - the round wing (cream limestone, arched windows, only ~3 storeys)
+#  - the low middle (old original Strong Hall + courtyard side)
+import numpy as _np
+from shapely.geometry import Point as _Pt
+sh=get('Sophronia Strong Hall')
+if sh.get('lv'):
+  FP=_P(list(zip(sh['p'][0::2],sh['p'][1::2]))).buffer(0)
+  L1=_P(list(zip(sh['lv'][1][1][0::2],sh['lv'][1][1][1::2]))).buffer(0).intersection(FP)
+  L2=_P(list(zip(sh['lv'][2][1][0::2],sh['lv'][2][1][1::2]))).buffer(0)
+  # the tall block = the upper roof level widened by the roof slopes, kept inside the first level
+  main=L2.buffer(6,join_style=2).intersection(L1).simplify(0.5)
+  if main.geom_type!='Polygon':main=max(main.geoms,key=lambda g:g.area)
+  main=main.minimum_rotated_rectangle.intersection(FP)
+  if main.geom_type!='Polygon':main=max(main.geoms,key=lambda g:g.area)
+  # fit a circle to the footprint corners on the round east end
+  ex=[(x,y) for x,y in zip(sh['p'][0::2],sh['p'][1::2]) if x>-147]
+  A=_np.array([[2*x,2*y,1] for x,y in ex]);bb=_np.array([x*x+y*y for x,y in ex]);cx,cy,c=_np.linalg.lstsq(A,bb,rcond=None)[0];r=float(_np.sqrt(c+cx*cx+cy*cy))
+  rot=FP.intersection(_Pt(cx,cy).buffer(r+0.6,32))
+  mid=FP.difference(main.buffer(0.35)).difference(rot.buffer(0.35))
+  if mid.geom_type!='Polygon':mid=max(mid.geoms,key=lambda g:g.area)
+  mid=mid.buffer(-0.3).simplify(0.4)
+  if mid.geom_type!='Polygon':mid=max(mid.geoms,key=lambda g:g.area)
+  flat=lambda g:[round(v,2) for xy in list(g.exterior.coords)[:-1] for v in xy]
+  top=sh['lv'][1][0]
+  for k in ('lv','lh','lt','roof','rh','rc','rr','sl','flat'):sh.pop(k,None)
+  sh.update(p=flat(main.simplify(0.3)),lh=top,st='brick',fv='wb',wc='#bf5a3a',gr=1,rh=12,rc='#b3482e')
+  sh['roof']=mrect(sh)
+  B.append({'p':flat(rot.simplify(0.2)),'h':12.5,'c':1,'t':2,'n':'Strong Hall rotunda','st':'stucco','fv':'stone','wc':'#e6ddca','flat':1})
+  B.append({'p':flat(mid),'h':13,'c':1,'t':2,'n':'Strong Hall (original wing)','st':'brick','wc':'#9c5741'})
+  print('strong split: circle',round(cx,1),round(cy,1),round(r,1),'main area',round(main.area),'rot',round(rot.area),'mid',round(mid.area))
 mc=get('McClung Tower');mc['st']='modern';mc['wc']='#a97f57';mc['flat']=1;mc.pop('rr',None)
 mk=get('Min H. Kao Electrical Engineering and Computer Science Building');mk['st']='brick';mk['wc']='#a9533a';mk['sl']=1;mk['rc']='#8c9196'
 P=_P(list(zip(mk['p'][0::2],mk['p'][1::2]))).buffer(0)
