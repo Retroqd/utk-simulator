@@ -1023,9 +1023,9 @@ function buildNeyland(){
   standsMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,map:plainTex});if(!SCN){const m=new THREE.Mesh(g,standsMat);m.castShadow=m.receiveShadow=true;scene.add(m)}
   const [fx,fy,ang,L,W]=n.field;
   const ft=tex(1024,480,(x)=>{for(let i=0;i<20;i++){x.fillStyle=i%2?'#4c7337':'#587f40';x.fillRect(i*1024/20,0,1024/20+1,480)}
-    const ez=1024/12;for(let s=0;s<2;s++){const x0=s?1024-ez:0;for(let r2=0;r2<8;r2++)for(let q=0;q<3;q++){x.fillStyle=(r2+q)%2?'#ff8200':'#ffffff';x.fillRect(x0+q*ez/3,r2*60,ez/3+1,61)}}
+    const ez=1024/12;for(let s=0;s<2;s++){const x0=s?1024-ez:0;{x.fillStyle='#456f35';x.fillRect(x0,0,ez,480)}}
     x.strokeStyle='#fff';x.lineWidth=4;for(let k=0;k<=10;k++){const xx=ez+k*(1024-2*ez)/10;x.beginPath();x.moveTo(xx,0);x.lineTo(xx,480);x.stroke()}x.strokeRect(2,2,1020,476);
-    x.save();x.translate(512,240);x.fillStyle='#ff8200';x.beginPath();x.arc(0,0,46,0,7);x.fill();x.fillStyle='#fff';x.font='800 40px "Barlow Condensed",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('UT',0,2);x.restore()},false);
+    },false);
   const fm=new THREE.Mesh(new THREE.PlaneGeometry(L,W),new THREE.MeshLambertMaterial({map:ft,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-30}));fm.rotation.x=-Math.PI/2;fm.rotation.z=ang;fm.position.set(fx,NB+(SCN?0.25:0.2),-fy);fm.renderOrder=40;fm.receiveShadow=true;scene.add(fm);
   // press box on the west sideline, light towers on the rim
   const ux=Math.cos(ang),uy=Math.sin(ang);let nx=-uy,ny=ux;if(nx>0){nx=-nx;ny=-ny}let dmax=0;for(let i=0;i<K;i++)dmax=Math.max(dmax,(ro[2*i]-fx)*nx+(ro[2*i+1]-fy)*ny);
@@ -1237,7 +1237,7 @@ function buildProps(){
   const AR={};D.roads.forEach((r,ri)=>{if(r[0]>=14)return;for(let i=0;i<r[1].length;i+=2){const kk=Math.floor(r[1][i]/CELL)+','+Math.floor(r[1][i+1]/CELL);(AR[kk]=AR[kk]||new Set()).add(ri)}});
   const roadDir=(x,y)=>{let best=null,bd=40;const cs=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const ri of AR[(Math.floor(x/CELL)+dx)+','+(Math.floor(y/CELL)+dy)]||[])cs.push(ri);for(const ri of new Set(cs)){const f=D.roads[ri][1];for(let i=2;i<f.length;i+=2){const ax=f[i-2],ay=f[i-1],dx=f[i]-ax,dy=f[i+1]-ay,l=dx*dx+dy*dy||1;let t=((x-ax)*dx+(y-ay)*dy)/l;t=clamp(t,0,1);const qx=ax+t*dx,qy=ay+t*dy,d=Math.hypot(qx-x,qy-y);if(d<bd){bd=d;best=[qx-x,qy-y]}}}return best?Math.atan2(best[0],-best[1]):hash(x,y)*6.28};
   ped.forEach((q,i)=>{const [x,y,h]=q,g=H(x,y);setM(pp,i,x,g,-y,0,1,h-.2,1);setM(pg,i,x,g+h,-y);gp.set([x,g+h,-y],3*k++);LAMPS.push([x,y,g+h-.1])});
-  const bnT=tex(64,256,(c,w,h)=>{c.fillStyle='#ff8200';c.fillRect(0,0,w,h);c.fillStyle='#ffffff';c.fillRect(0,0,w,10);c.fillRect(0,h-10,w,10);c.font='800 44px "Barlow Condensed",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('T',w/2,h*0.3);c.save();c.translate(w/2,h*0.66);c.rotate(Math.PI/2);c.font='800 26px "Barlow Condensed",sans-serif';c.fillText('VOLS',0,0);c.restore()},false);
+  const bnT=tex(64,256,(c,w,h)=>{c.fillStyle='#ff8200';c.fillRect(0,0,w,h);c.fillStyle='#ffffff';c.fillRect(0,0,w,10);c.fillRect(0,h-10,w,10);c.font='800 44px "Barlow Condensed",sans-serif';c.textAlign='center';c.textBaseline='middle';c.save();c.translate(w/2,h/2);c.rotate(Math.PI/2);c.font='800 30px "Barlow Condensed",sans-serif';c.fillText('KNOXVILLE',0,0);c.restore()},false);
   const bns=str.filter(q=>q[2]>=7&&cumbDist(q[0],q[1])[0]>25&&Math.hypot(q[0]-(D.special.neyland.field[0]),q[1]-(D.special.neyland.field[1]))<900);const bn=inst(new THREE.BoxGeometry(.04,1.7,.62),new THREE.MeshLambertMaterial({map:bnT}),Math.max(1,bns.length*2),false);
   bns.forEach((q,i)=>{const [x,y,h]=q,g=H(x,y),a=roadDir(x,y);for(const sd of [0,1]){const aa=a+Math.PI/2+sd*Math.PI;setM(bn,i*2+sd,x+Math.sin(aa)*.38,g+h*0.62,-y+Math.cos(aa)*.38,aa+Math.PI/2)}});
   str.forEach((q,i)=>{const [x,y,h]=q,g=H(x,y),a=roadDir(x,y),L2=Math.min(3.2,h*.3);setM(sp,i,x,g,-y,0,1,h,1);setM(arm,i,x,g+h-.15,-y,a,1,1,L2);const hx=x+Math.sin(a)*L2,hz=-y+Math.cos(a)*L2;setM(sh,i,hx,g+h-.3,hz,a);gp.set([hx,g+h-.45,hz],3*k++);LAMPS.push([hx,-hz,g+h-.5])});
